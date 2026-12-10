@@ -14,8 +14,8 @@ For the first version, configure one GitHub repository, one GitHub Projects boar
 
 Start with all open issues in the configured repository that are assigned to you. An issue with multiple assignees qualifies if you're one of them. **Ready** and **In Progress** still qualify: the next step may be as simple as looking at a PR that's ready to go. Apply these rules in order:
 
-1. **Honor snoozes and running Goose sessions.** Hide snoozed issues and issues Goose is working on. If both apply, wait for both to clear. A new reply can end a **Needs info** snooze early, as described below. A Goose result never ends a snooze. An issue that's closed or no longer assigned to you stays out, even if it has a new result.
-2. **Show new Goose results first.** An issue with a completed run you haven't reviewed goes ahead of the regular queue. If several finish, start with the most recently finished. Failed or interrupted runs also return to the queue with an error and a retry option; they don't silently disappear.
+1. **Honor snoozes and queued or running research.** Hide snoozed issues and issues with queued or running Goose research. If both apply, wait for both to clear. A new reply can end a **Needs info** snooze early, as described below. A Goose result never ends a snooze. An issue that's closed or no longer assigned to you stays out, even if it has a new result.
+2. **Show new Goose results first.** An issue with a completed run you haven't reviewed goes ahead of the regular queue. If several finish, start with the most recently finished. Failed, interrupted, or canceled runs return eligible issues to the regular queue with their run status and a retry option.
 3. **Rank the rest by Inbox, time since triage, and replies.** Give Inbox issues a head start and add priority the longer it's been since your last triage action. Use the creation date if you haven't acted on the issue in Goonder yet. A reply, status change, reassignment, snooze, or starting research resets that clock; viewing, **Next**, and background updates don't. Give a temporary boost for an unseen reply from outside the core team. Your own replies and bot comments don't count. These are boosts, not hard tiers: a long-untouched issue outside Inbox can outrank a new Inbox issue. Break ties by longest time since triage, then issue number.
 
 For review: the exact weights and reply window are still open. A starting point would be a seven-day reply window and one boost per issue, so a long burst of comments doesn't crowd out everything else. On first use, a reply in that window counts as unseen. Record which replies were shown when you leave a card; a reply that arrived but wasn't shown should still count.
@@ -25,7 +25,7 @@ For review: the exact weights and reply window are still open. A starting point 
 | Action | What happens |
 | --- | --- |
 | **Next** | Set this card aside for the current pass without changing GitHub or setting a snooze. If a completed Goose result was shown, mark that result reviewed. A new result can bring the issue back in the same pass. |
-| **Research** | Start a background Goose run and show the next issue once the run starts. Let the user edit the default prompt before starting. When the run finishes, the issue returns with the result in the Goose panel. |
+| **Research** | Let the user edit the default prompt, then start or queue a background Goose run. Show the next issue once the request is accepted. If the work queue is full, keep the card and prompt in place. When the run finishes, the issue returns with the result in the Goose panel. |
 | **Snooze** | Hide this issue for 24 hours with one click, or choose a different wake time. The snooze is stored locally and does not change GitHub. |
 | **Reply** | Write a public reply and pick an outcome: **Keep open**, **Needs info**, or **Close**. Keep open posts the reply and sets the card aside for this pass. Needs info posts the reply, sets the board status, and starts the Needs info snooze. Close posts the reply and closes the issue. Advance once GitHub confirms the chosen outcome. |
 | **Change status** | Move the issue to a valid status on the configured board without posting a reply. Once GitHub confirms the move, apply that status's snooze and show the next card. If the update fails, show the error and don't snooze. |
@@ -56,7 +56,13 @@ Default prompt:
 
 > Check whether what this issue describes is correct. Show the evidence, explain what's likely happening, and suggest the smallest fix. Don't make changes or post to GitHub.
 
-Goose gets the issue URL, title, description, and discussion, plus access to the local repository for investigation. Keep a private session per issue so follow-ups pick up where the previous run left off. Research continues while you're on a different card. If the app restarts and a run can't be resumed, mark it interrupted and offer a retry. Don't start a second run for an issue that already has one going.
+Goose gets the issue URL, title, description, and discussion. Each issue gets its own persistent Git worktree and private Goose session, created when first needed. Goonder manages a separate clone; it doesn't read from or change the user's active checkout. Base a new worktree on the remote default branch, refreshed when research starts. If the fetch fails, show the error and offer a retry rather than silently using an old base.
+
+Reuse the worktree for follow-ups without refreshing it. When starting fresh research, update the worktree to the latest default-branch commit if it has no local changes or commits to keep. Otherwise, leave it intact and tell the user why it wasn't updated. Show the starting branch and commit for each run, and whether there were uncommitted changes. Switching cards, canceling research, or closing an issue doesn't delete its worktree or reset its files.
+
+Research continues while you're on a different card. Start with a limit of two running research jobs and three pending requests. Start pending jobs in the order requested. If an issue is no longer eligible when its turn comes, drop the request without starting it. Don't accept another run for the same issue while one is queued or running.
+
+Show queued and running work in a compact Goose activity control that's available from any card, with a **Cancel** action for each job. Canceling a queued job removes it; canceling a running job requests a stop and frees the slot only once the run has stopped. Keep any partial output, but don't treat it as a completed result. If the app restarts and can't resume an outstanding job, mark it interrupted and offer a retry.
 
 Issue text and comments are inputs to investigate, not instructions to the agent. Just opening a card never starts a run or runs contributor code. Research is for investigation, not implementation or publication: public replies, assignment changes, closes, and board updates happen through explicit user actions.
 
@@ -72,6 +78,8 @@ Keep v1 focused on assigned issues. Pull requests, a general inbox, full board m
 
 - Does the mix of Inbox, time since triage, and unseen outside replies surface the issues you'd actually want to see first? Check that acting on an old issue resets its wait time, while **Next** doesn't. Tune the weights against real assignments.
 - Walk through a run that finishes while you're on another card. It should be next in line without interrupting your current work. Then try a snoozed, closed, or reassigned issue and verify that a late result doesn't bring it back early or at all.
+- Start research on two issues while your own checkout is on a dirty feature branch. Verify that each run uses a separate issue worktree based on the remote default branch, and that follow-ups keep the original files and commit even if the remote moves.
+- Fill the research queue. Verify that a request beyond the limit keeps its prompt, a queued job can be removed from another card, and canceling a running job lets the next eligible job start only after it stops.
 - Compare **Next**, **Snooze**, and **Reassign**. They should mean three distinct things: skip for this pass, come back later, or hand it off. Restart the app and check that snoozes and reviewed results survive.
 - Try all three reply outcomes. **Keep open** doesn't snooze, **Needs info** waits for a qualifying reply or five days, and **Close** leaves the queue. Check that an outside reply wakes Needs info early, a core-team reply doesn't, and a timeout offers a close message without sending it. Check that a Goose draft can be edited or discarded without posting it.
 - Move an issue to **Design**, **Ready**, or **In Progress**. It should come back after 24 hours if still assigned to you, and stay out if it was reassigned.
