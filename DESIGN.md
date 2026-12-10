@@ -27,19 +27,23 @@ For review: the exact weights and reply window are still open. A starting point 
 | **Next** | Set this card aside for the current pass without changing GitHub or setting a snooze. If a completed Goose result was shown, mark that result reviewed. A new result can bring the issue back in the same pass. |
 | **Research** | Let the user edit the default prompt, then start or queue a background Goose run. Show the next issue once the request is accepted. If the work queue is full, keep the card and prompt in place. When the run finishes, the issue returns with the result in the Goose panel. |
 | **Snooze** | Hide this issue for 24 hours with one click, or choose a different wake time. The snooze is stored locally and does not change GitHub. |
-| **Reply** | Write a public reply and pick an outcome: **Keep open**, **Needs info**, or **Close**. Keep open posts the reply and sets the card aside for this pass. Needs info posts the reply, sets the board status, and starts the Needs info snooze. Close posts the reply and closes the issue. Advance once GitHub confirms the chosen outcome. |
-| **Change status** | Move the issue to a valid status on the configured board without posting a reply. Once GitHub confirms the move, apply that status's snooze and show the next card. If the update fails, show the error and don't snooze. |
+| **Reply** | Write a public reply. Choose what happens after sending: **Leave as is**, **Close issue**, or **Move to: [status]**. You can also reassign the issue in the same action. Advance once GitHub confirms all requested changes. |
+| **Change status** | Move the issue to a valid status on the configured board without posting a reply. Show the status's default snooze and let the user adjust it before confirming. If the update fails, keep the card and don't snooze. |
 | **Reassign** | Show all current assignees in a dropdown. Picking another core team member replaces all current assignees with that person. Show the next card only after GitHub confirms the handoff. If it fails, keep the card and show the error. |
 
 Write the reply yourself or ask Goose for a draft based on the discussion and any research already done. You can edit or discard the draft. Nothing is posted until you click send.
 
-When sending a reply along with a status change or close, post the reply first. If posting fails, keep the draft and don't change the issue. If the reply posts but the second step fails, keep the card in view and offer to retry only that step. Don't send the reply again or snooze on a failed status change.
+The **After sending** dropdown defaults to **Leave as is**, which leaves the issue open, keeps its board status, and sets the card aside for this pass. **Close issue** closes the issue. Each **Move to** choice comes from the configured board. Selecting one shows its default snooze, which you can adjust before sending.
+
+A separate **Assignee** dropdown defaults to **No change**. Picking a core team member replaces all current assignees with that person, just like **Reassign**. This works with **Leave as is** or a status move, so you can reply, move an issue to **Ready**, and hand it off in one step. If the handoff takes it out of your queue, don't set a local snooze.
+
+For a combined action, post the reply first, then close or move the issue if requested, then reassign if requested. Stop at the first failure. Keep the card in view, show which changes went through, and retry only the unfinished steps. An already-posted reply is not sent again. Apply any local snooze only after the requested GitHub changes succeed and the issue is still open and assigned to you.
 
 When there are no more cards in the current pass, show what happened: nothing is assigned, everything left was skipped, or issues are waiting on a snooze or Goose. Offer **Start another pass** when there are skipped cards. Starting a pass clears skips, not snoozes or reviewed-result markers.
 
 ## Status snoozes
 
-Both **Reply → Needs info** and **Change status** use these local snoozes after GitHub confirms the status update:
+Both **Reply → Move to** and **Change status** use these local snooze defaults. You can change the duration before confirming:
 
 | Status | When it comes back |
 | --- | --- |
@@ -48,7 +52,7 @@ Both **Reply → Needs info** and **Change status** use these local snoozes afte
 | **Ready / In Progress** | After 24 hours if it's still assigned to you. If the work needs more time, use **Snooze** to pick a later date. |
 | **Other statuses** | After 24 hours if it's still assigned to you. |
 
-If **Needs info** wakes after five days without a reply, say so on the card and offer an editable stock message with **Close** already selected in the reply composer. Sending that message and closing still requires an explicit click. If an outside reply arrives before you act, show it instead of offering the no-reply close by default. A normal snooze set with **Snooze** lasts until its chosen time; replies only break the **Needs info** wait.
+For **Needs info**, an outside reply can still end the wait early if you change the deadline. If the deadline passes without a reply, say so on the card and offer an editable stock message with **Close issue** already selected. Sending that message and closing still requires an explicit click. If an outside reply arrives before you act, show it instead of offering the no-reply close by default. A normal snooze set with **Snooze** lasts until its chosen time; replies only break the **Needs info** wait.
 
 ## Goose research
 
@@ -81,6 +85,6 @@ Keep v1 focused on assigned issues. Pull requests, a general inbox, full board m
 - Start research on two issues while your own checkout is on a dirty feature branch. Verify that each run uses a separate issue worktree based on the remote default branch, and that follow-ups keep the original files and commit even if the remote moves.
 - Fill the research queue. Verify that a request beyond the limit keeps its prompt, a queued job can be removed from another card, and canceling a running job lets the next eligible job start only after it stops.
 - Compare **Next**, **Snooze**, and **Reassign**. They should mean three distinct things: skip for this pass, come back later, or hand it off. Restart the app and check that snoozes and reviewed results survive.
-- Try all three reply outcomes. **Keep open** doesn't snooze, **Needs info** waits for a qualifying reply or five days, and **Close** leaves the queue. Check that an outside reply wakes Needs info early, a core-team reply doesn't, and a timeout offers a close message without sending it. Check that a Goose draft can be edited or discarded without posting it.
+- Try replying with **Leave as is**, **Close issue**, and a board move. Check that a Goose draft can be edited or discarded without posting it. Move an issue to **Needs info** with a custom deadline: an outside reply should still wake it early, a core-team reply shouldn't, and a timeout should offer a close message without sending it.
 - Move an issue to **Design**, **Ready**, or **In Progress**. It should come back after 24 hours if still assigned to you, and stay out if it was reassigned.
-- Simulate GitHub write failures, including a status change or close that fails after the reply was posted. The issue should stay in front of you and a retry should not duplicate the reply.
+- Reply, move to **Ready**, and reassign in one action. If reassignment fails after the reply and status change succeed, keep the card and retry only the reassignment. When the handoff succeeds, advance without setting a local snooze.
